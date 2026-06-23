@@ -1,0 +1,396 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>{{ title }}</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', sans-serif;
+    background: #0f0f1a;
+    color: #e0e0e0;
+    min-height: 100vh;
+  }
+  .header {
+    background: linear-gradient(135deg, #1a1a3e 0%, #0f0f2a 100%);
+    padding: 30px 20px;
+    text-align: center;
+    border-bottom: 1px solid #2a2a5a;
+    position: sticky; top: 0; z-index: 100;
+    backdrop-filter: blur(10px);
+  }
+  .header h1 {
+    font-size: 28px;
+    background: linear-gradient(90deg, #60a5fa, #a78bfa);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    margin-bottom: 4px;
+  }
+  .header p { color: #888; font-size: 13px; }
+
+  .container { max-width: 1200px; margin: 0 auto; padding: 20px; }
+
+  /* 搜索 */
+  .search-box { margin-bottom: 20px; position: relative; }
+  .search-box input {
+    width: 100%;
+    padding: 14px 20px 14px 44px;
+    border: 1px solid #333;
+    border-radius: 12px;
+    background: #1a1a30;
+    color: #e0e0e0;
+    font-size: 16px;
+    outline: none;
+    transition: border-color 0.2s;
+  }
+  .search-box input:focus { border-color: #60a5fa; }
+  .search-box input::placeholder { color: #555; }
+  .search-box .icon { position: absolute; left: 16px; top: 14px; font-size: 18px; }
+
+  /* 统计 */
+  .stats-row {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+    gap: 10px;
+    margin-bottom: 20px;
+  }
+  .stat-card {
+    background: #1a1a30;
+    border: 1px solid #2a2a4a;
+    border-radius: 10px;
+    padding: 14px;
+    text-align: center;
+  }
+  .stat-card .num { font-size: 24px; font-weight: bold; color: #60a5fa; }
+  .stat-card .label { font-size: 11px; color: #666; margin-top: 2px; }
+
+  /* 书籍网格 */
+  .books-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+    gap: 14px;
+  }
+  .book-card {
+    background: #1a1a30;
+    border: 1px solid #2a2a4a;
+    border-radius: 12px;
+    padding: 18px;
+    transition: all 0.2s;
+    cursor: pointer;
+    position: relative;
+  }
+  .book-card:hover { border-color: #60a5fa; transform: translateY(-2px); }
+  .book-card .badge {
+    position: absolute; top: 12px; right: 12px;
+    font-size: 10px;
+    background: #2a2a5a; color: #888;
+    padding: 2px 8px;
+    border-radius: 10px;
+  }
+  .book-card h3 {
+    font-size: 15px; color: #e0e0e0;
+    margin-bottom: 8px;
+    padding-right: 60px;
+  }
+  .book-card .count {
+    display: inline-block;
+    background: #60a5fa20;
+    color: #60a5fa;
+    padding: 2px 10px;
+    border-radius: 20px;
+    font-size: 11px;
+    margin-bottom: 8px;
+  }
+  .book-card .sections {
+    font-size: 11px;
+    color: #666;
+    max-height: 60px;
+    overflow: hidden;
+    line-height: 1.6;
+  }
+
+  /* 书籍详情页 */
+  .book-detail {
+    display: none;
+    margin-bottom: 20px;
+  }
+  .book-detail.visible { display: block; }
+  .book-detail .back-btn {
+    display: inline-block;
+    margin-bottom: 14px;
+    color: #60a5fa;
+    cursor: pointer;
+    font-size: 13px;
+  }
+  .book-detail .back-btn:hover { text-decoration: underline; }
+  .book-detail h2 {
+    font-size: 20px;
+    margin-bottom: 4px;
+    background: linear-gradient(90deg, #60a5fa, #a78bfa);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+  }
+  .book-detail .sub-info {
+    color: #666;
+    font-size: 12px;
+    margin-bottom: 16px;
+  }
+
+  /* 知识片段列表 */
+  .chunk-list { }
+  .chunk-item {
+    background: #1a1a30;
+    border: 1px solid #2a2a4a;
+    border-radius: 10px;
+    padding: 14px;
+    margin-bottom: 8px;
+    transition: all 0.15s;
+    cursor: pointer;
+  }
+  .chunk-item:hover { border-color: #a78bfa40; }
+  .chunk-item .meta {
+    display: flex; gap: 8px; align-items: center;
+    margin-bottom: 6px;
+    font-size: 11px;
+  }
+  .chunk-item .section {
+    color: #a78bfa;
+  }
+  .chunk-item .text {
+    font-size: 13px;
+    color: #aaa;
+    line-height: 1.6;
+    max-height: 80px;
+    overflow: hidden;
+    transition: max-height 0.3s;
+  }
+  .chunk-item .text.expanded { max-height: none; }
+
+  /* 分页 */
+  .pagination {
+    display: flex; gap: 6px; justify-content: center;
+    margin-top: 14px;
+  }
+  .pagination button {
+    background: #2a2a4a;
+    border: 1px solid #333;
+    color: #ccc;
+    padding: 6px 14px;
+    border-radius: 8px;
+    cursor: pointer;
+    font-size: 12px;
+  }
+  .pagination button:hover { background: #3a3a5a; }
+  .pagination button.active {
+    background: #60a5fa30;
+    border-color: #60a5fa;
+    color: #60a5fa;
+  }
+  .pagination button:disabled { opacity: 0.3; cursor: default; }
+
+  /* 搜索结果 */
+  .search-results { margin-top: 12px; }
+  .result-item {
+    background: #1a1a30;
+    border: 1px solid #2a2a4a;
+    border-radius: 10px;
+    padding: 14px;
+    margin-bottom: 8px;
+    cursor: pointer;
+  }
+  .result-item:hover { border-color: #a78bfa40; }
+  .result-item .meta {
+    display: flex; gap: 8px; align-items: center;
+    margin-bottom: 6px;
+    font-size: 11px;
+  }
+  .result-item .source { color: #60a5fa; }
+  .result-item .collection { color: #888; font-size: 10px; background: #2a2a4a; padding: 1px 6px; border-radius: 6px; }
+  .result-item .section { color: #a78bfa; }
+  .result-item .score { color: #666; margin-left: auto; }
+  .result-item .text { font-size: 13px; color: #aaa; line-height: 1.6; }
+  .result-item .text em { color: #fbbf24; font-style: normal; }
+
+  .loading { text-align: center; padding: 40px; color: #666; }
+  .empty { text-align: center; padding: 40px; color: #555; }
+</style>
+</head>
+<body>
+
+<div class="header">
+  <h1>📚 贾维斯知识星球</h1>
+  <p>Milvus 向量知识库 · 跨集合全文检索</p>
+</div>
+
+<div class="container">
+  <!-- 统计 -->
+  <div class="stats-row" id="stats">
+    <div class="stat-card"><div class="num">-</div><div class="label">知识片段</div></div>
+    <div class="stat-card"><div class="num">-</div><div class="label">文档/书籍</div></div>
+    <div class="stat-card"><div class="num">-</div><div class="label">jarvis_knowledge</div></div>
+    <div class="stat-card"><div class="num">-</div><div class="label">feishu_docs</div></div>
+  </div>
+
+  <!-- 搜索 -->
+  <div class="search-box">
+    <span class="icon">🔍</span>
+    <input id="searchInput" type="text" placeholder="搜索所有知识库... 如：Nginx 反向代理 / 线程池 / 部署手册" onkeydown="if(event.key==='Enter') doSearch()">
+  </div>
+  <div id="results"></div>
+
+  <!-- 书籍详情 -->
+  <div class="book-detail" id="bookDetail">
+    <span class="back-btn" onclick="closeBook()">← 返回全部文档</span>
+    <h2 id="detailTitle"></h2>
+    <div class="sub-info" id="detailInfo"></div>
+    <div class="chunk-list" id="chunkList">
+      <div class="loading">加载中...</div>
+    </div>
+    <div class="pagination" id="detailPag"></div>
+  </div>
+
+  <!-- 书籍网格 -->
+  <div id="mainView">
+    <h2 style="margin-bottom:14px;color:#888;font-size:15px;">📖 全部文档</h2>
+    <div class="books-grid" id="booksGrid">
+      <div class="loading">📚 加载知识库...</div>
+    </div>
+  </div>
+</div>
+
+<script>
+let currentSource = null;
+let currentPage = 1;
+
+async function loadStats() {
+  const r = await fetch('/api/stats');
+  const data = await r.json();
+  document.querySelectorAll('.stat-card')[0].querySelector('.num').textContent = data.total_chunks;
+  document.querySelectorAll('.stat-card')[1].querySelector('.num').textContent = data.total_books;
+  document.querySelectorAll('.stat-card')[2].querySelector('.num').textContent = data.collections.jarvis_knowledge || 0;
+  document.querySelectorAll('.stat-card')[3].querySelector('.num').textContent = data.collections.feishu_docs || 0;
+}
+
+async function loadBooks() {
+  const r = await fetch('/api/books');
+  const books = await r.json();
+  const grid = document.getElementById('booksGrid');
+  grid.innerHTML = books.map(b => `
+    <div class="book-card" onclick="openBook('${b.name.replace(/'/g, "\\'")}', '${b.collection}')">
+      <span class="badge">${b.collection === 'feishu_docs' ? '📄 文档' : '📖 书籍'}</span>
+      <h3>${b.name.replace(/\.md$/, '')}</h3>
+      <div class="count">${b.count} 个知识片段</div>
+      <div class="sections">${(b.sections || []).slice(0, 8).join(' · ')}</div>
+    </div>
+  `).join('');
+}
+
+async function openBook(source, collection) {
+  currentSource = source;
+  currentPage = 1;
+  document.getElementById('mainView').style.display = 'none';
+  const detail = document.getElementById('bookDetail');
+  detail.classList.add('visible');
+  document.getElementById('detailTitle').textContent = source.replace(/\.md$/, '');
+  document.getElementById('detailInfo').textContent = '来源集合: ' + collection;
+  document.getElementById('results').innerHTML = '';
+  loadChunks();
+}
+
+function closeBook() {
+  currentSource = null;
+  document.getElementById('bookDetail').classList.remove('visible');
+  document.getElementById('mainView').style.display = 'block';
+  // 清除搜索状态
+  document.getElementById('searchInput').value = '';
+  document.getElementById('results').innerHTML = '';
+}
+
+async function loadChunks() {
+  const list = document.getElementById('chunkList');
+  const pag = document.getElementById('detailPag');
+  list.innerHTML = '<div class="loading">⏳ 加载知识片段...</div>';
+  pag.innerHTML = '';
+
+  const r = await fetch('/api/chunks?source=' + encodeURIComponent(currentSource) + '&page=' + currentPage + '&page_size=50');
+  const data = await r.json();
+
+  list.innerHTML = data.items.map(item =>
+    '<div class="chunk-item" onclick="this.querySelector(\'.text\').classList.toggle(\'expanded\')">' +
+      '<div class="meta">' +
+        '<span class="section">' + (item.section || '(无标题)') + '</span>' +
+      '</div>' +
+      '<div class="text">' + escapeHtml(item.text) + '</div>' +
+    '</div>'
+  ).join('');
+
+  // 分页
+  if (data.total_pages > 1) {
+    let html = '';
+    html += '<button onclick="goPage(1)" ' + (currentPage <= 1 ? 'disabled' : '') + '>首页</button>';
+    html += '<button onclick="goPage(' + (currentPage - 1) + ')" ' + (currentPage <= 1 ? 'disabled' : '') + '>‹</button>';
+    for (let p = Math.max(1, currentPage - 2); p <= Math.min(data.total_pages, currentPage + 2); p++) {
+      html += '<button class="' + (p === currentPage ? 'active' : '') + '" onclick="goPage(' + p + ')">' + p + '</button>';
+    }
+    html += '<button onclick="goPage(' + (currentPage + 1) + ')" ' + (currentPage >= data.total_pages ? 'disabled' : '') + '>›</button>';
+    html += '<button onclick="goPage(' + data.total_pages + ')" ' + (currentPage >= data.total_pages ? 'disabled' : '') + '>末页</button>';
+    pag.innerHTML = html;
+  }
+}
+
+function goPage(p) {
+  if (p < 1) return;
+  currentPage = p;
+  loadChunks();
+  document.getElementById('detailPag').scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+}
+
+async function doSearch() {
+  const q = document.getElementById('searchInput').value.trim();
+  const resultsDiv = document.getElementById('results');
+
+  if (!q) {
+    resultsDiv.innerHTML = '';
+    return;
+  }
+
+  // 如果在书籍详情页，先关闭
+  closeBook();
+
+  resultsDiv.innerHTML = '<div class="loading">🔍 搜索中...</div>';
+
+  const r = await fetch('/api/search?q=' + encodeURIComponent(q) + '&limit=20');
+  const data = await r.json();
+
+  if (!data.results.length) {
+    resultsDiv.innerHTML = '<div class="empty">😕 没有找到相关内容</div>';
+    return;
+  }
+
+  resultsDiv.innerHTML =
+    '<h2 style="margin-bottom:12px;color:#888;font-size:14px;">🔍 "' + q + '" 的搜索结果 (' + data.results.length + ')</h2>' +
+    '<div class="search-results">' +
+    data.results.map(item => {
+      const hl = item.text.replace(new RegExp(q.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'gi'), m => '<em>' + m + '</em>');
+      return '<div class="result-item">' +
+        '<div class="meta">' +
+          '<span class="source">📄 ' + (item.source || '').replace('.md', '') + '</span>' +
+          '<span class="collection">' + item.collection + '</span>' +
+          '<span class="section">' + (item.section || '') + '</span>' +
+          '<span class="score">' + item.score + '</span>' +
+        '</div>' +
+        '<div class="text">' + hl.slice(0, 500) + '</div>' +
+      '</div>';
+    }).join('') + '</div>';
+}
+
+function escapeHtml(text) {
+  return text.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+}
+
+loadStats();
+loadBooks();
+</script>
+</body>
+</html>
